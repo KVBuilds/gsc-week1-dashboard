@@ -1,17 +1,28 @@
 """
 Week 1 — GSC SEO Performance Dashboard (Path C)
-Antares Tech Search Console export explorer.
+Google Search Console Performance on Search export explorer.
 """
 
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-DATA_PATH = Path(__file__).parent / "data" / "antarestech.com-Performance-on-Search-2025-09-14.xlsx"
+DATA_DIR = Path(__file__).parent / "data"
+DEFAULT_DATA_PATH = DATA_DIR / "antarestech.com-Performance-on-Search-2025-09-14.xlsx"
+REQUIRED_SHEETS = (
+    "Queries",
+    "Pages",
+    "Countries",
+    "Devices",
+    "Search appearance",
+    "Dates",
+    "Filters",
+)
 
 st.set_page_config(
     page_title="GSC SEO Performance Dashboard",
@@ -21,13 +32,26 @@ st.set_page_config(
 
 
 @st.cache_data
-def load_workbook(path: str) -> dict[str, pd.DataFrame]:
+def load_workbook_from_bytes(file_bytes: bytes) -> dict[str, pd.DataFrame]:
+    xl = pd.ExcelFile(BytesIO(file_bytes))
+    return {name: pd.read_excel(xl, sheet_name=name) for name in xl.sheet_names}
+
+
+@st.cache_data
+def load_workbook_from_path(path: str) -> dict[str, pd.DataFrame]:
     xl = pd.ExcelFile(path)
-    sheets: dict[str, pd.DataFrame] = {}
-    for name in xl.sheet_names:
-        df = pd.read_excel(path, sheet_name=name)
-        sheets[name] = df
-    return sheets
+    return {name: pd.read_excel(path, sheet_name=name) for name in xl.sheet_names}
+
+
+def validate_gsc_sheets(sheets: dict[str, pd.DataFrame]) -> list[str]:
+    return [name for name in REQUIRED_SHEETS if name not in sheets]
+
+
+def property_label_from_filename(filename: str) -> str:
+    stem = Path(filename).stem
+    if "-Performance-on-Search" in stem:
+        return stem.split("-Performance-on-Search")[0]
+    return stem
 
 
 def format_pct(value: float) -> str:
@@ -87,34 +111,77 @@ def line_chart(df: pd.DataFrame, y_cols: list[str], title: str):
 
 
 def main() -> None:
-    if not DATA_PATH.exists():
-        st.error(f"Dataset not found at `{DATA_PATH}`.")
-        st.stop()
-
-    sheets = load_workbook(str(DATA_PATH))
-    queries = sheets["Queries"].copy()
-    pages = sheets["Pages"].copy()
-    countries = sheets["Countries"].copy()
-    devices = sheets["Devices"].copy()
-    appearance = sheets["Search appearance"].copy()
-    dates = sheets["Dates"].copy()
-    filters_meta = sheets["Filters"].copy()
-
-    meta = {row["Filter"]: row["Value"] for _, row in filters_meta.iterrows()}
-    date_label = meta.get("Date", "Unknown range")
-    search_type = meta.get("Search type", "Web")
-
     st.title("GSC SEO Performance Dashboard")
     st.caption(
-        f"antarestech.com · Search type: {search_type} · Export window: {date_label}"
+        "Upload a Google Search Console Performance on Search `.xlsx` export, "
+        "or use a local file in `data/` if you already have one."
     )
 
-    dates["Date"] = pd.to_datetime(dates["Date"])
-    min_date = dates["Date"].min().date()
-    max_date = dates["Date"].max().date()
-
     with st.sidebar:
+        st.header("Dataset")
+        uploaded = st.file_uploader(
+            "Upload GSC export",
+            type=["xlsx", "xls"],
+            help=(
+                "Use a Performance on Search Excel export from Google Search Console "
+                "(Queries, Pages, Countries, Devices, Dates, Filters sheets)."
+            ),
+        )
+        st.caption("Your file stays in this session — nothing is uploaded to a server beyond Streamlit.")
+
+        source_name = None
+        sheets: dict[str, pd.DataFrame] | None = None
+
+        if uploaded is not None:
+            source_name = uploaded.name
+            try:
+                sheets = load_workbook_from_bytes(uploaded.getvalue())
+            except Exception as exc:  # noqa: BLE001 - show friendly upload errors
+                st.error(f"Could not read that Excel file: {exc}")
+                st.stop()
+        elif DEFAULT_DATA_PATH.exists():
+            source_name = DEFAULT_DATA_PATH.name
+            sheets = load_workbook_from_path(str(DEFAULT_DATA_PATH))
+            st.success("Using local demo file in `data/`.")
+        else:
+            st.info(
+                "No local dataset found. Upload a GSC Performance on Search `.xlsx` to get started."
+            )
+            st.stop()
+
+        missing = validate_gsc_sheets(sheets)
+        if missing:
+            st.error(
+                "This workbook doesn’t look like a GSC Performance on Search export. "
+                f"Missing sheet(s): {', '.join(missing)}"
+            )
+            st.stop()
+
+        queries = sheets["Queries"].copy()
+        pages = sheets["Pages"].copy()
+        countries = sheets["Countries"].copy()
+        devices = sheets["Devices"].copy()
+        appearance = sheets["Search appearance"].copy()
+        dates = sheets["Dates"].copy()
+        filters_meta = sheets["Filters"].copy()
+
+        meta = {row["Filter"]: row["Value"] for _, row in filters_meta.iterrows()}
+        date_label = meta.get("Date", "Unknown range")
+        search_type = meta.get("Search type", "Web")
+        property_name = property_label_from_filename(source_name)
+
+        st.write(f"**File:** {source_name}")
+        st.write(f"**Property:** {property_name}")
+        st.write(f"Queries: {len(queries):,} · Pages: {len(pages):,}")
+        st.write(f"Countries: {len(countries):,} · Days: {len(dates):,}")
+
+        st.divider()
         st.header("Filters")
+
+        dates["Date"] = pd.to_datetime(dates["Date"])
+        min_date = dates["Date"].min().date()
+        max_date = dates["Date"].max().date()
+
         date_range = st.date_input(
             "Date range (time series & overview)",
             value=(min_date, max_date),
@@ -125,11 +192,8 @@ def main() -> None:
         query_search = st.text_input("Search queries", placeholder="e.g. autotune")
         page_search = st.text_input("Search pages", placeholder="e.g. /products/")
         country_search = st.text_input("Search countries", placeholder="e.g. United")
-        st.divider()
-        st.write("**Dataset**")
-        st.write(DATA_PATH.name)
-        st.write(f"Queries: {len(queries):,} · Pages: {len(pages):,}")
-        st.write(f"Countries: {len(countries):,} · Days: {len(dates):,}")
+
+    st.caption(f"{property_name} · Search type: {search_type} · Export window: {date_label}")
 
     if isinstance(date_range, tuple) and len(date_range) == 2:
         start_date, end_date = date_range

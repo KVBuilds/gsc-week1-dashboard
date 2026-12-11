@@ -24,6 +24,7 @@ streamlit run app.py
 
 ## What the app includes
 
+- Upload your own GSC Performance on Search `.xlsx` (or use a local file in `data/`)
 - Overview metrics and trend charts for the selected date range
 - Queries / Pages / Countries searchable tables and top-N charts
 - Devices and Search Appearance breakdowns

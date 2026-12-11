@@ -1,14 +1,13 @@
-# Data (local only)
+# Data
 
-You can either:
+This app does **not** ship with a dataset.
 
-1. **Upload in the app** — use the sidebar “Upload GSC export” control, or  
-2. **Drop a file here** — if this default filename exists, the app will load it automatically:
+Anyone trying the project should:
 
-```text
-antarestech.com-Performance-on-Search-2025-09-14.xlsx
-```
+1. Export **Performance on Search** from Google Search Console (Excel)
+2. Run `streamlit run app.py`
+3. Upload that `.xlsx` in the sidebar
 
-Use a Google Search Console **Performance on Search** Excel export (sheets like Queries, Pages, Countries, Devices, Dates, Filters).
+Expected sheets: Queries, Pages, Countries, Devices, Search appearance, Dates, Filters.
 
-Export files in this folder are intentionally **not** committed to GitHub.
+If you keep a personal export on your machine for demos, do not commit it to GitHub.

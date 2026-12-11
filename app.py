@@ -12,8 +12,6 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-DATA_DIR = Path(__file__).parent / "data"
-DEFAULT_DATA_PATH = DATA_DIR / "antarestech.com-Performance-on-Search-2025-09-14.xlsx"
 REQUIRED_SHEETS = (
     "Queries",
     "Pages",
@@ -35,12 +33,6 @@ st.set_page_config(
 def load_workbook_from_bytes(file_bytes: bytes) -> dict[str, pd.DataFrame]:
     xl = pd.ExcelFile(BytesIO(file_bytes))
     return {name: pd.read_excel(xl, sheet_name=name) for name in xl.sheet_names}
-
-
-@st.cache_data
-def load_workbook_from_path(path: str) -> dict[str, pd.DataFrame]:
-    xl = pd.ExcelFile(path)
-    return {name: pd.read_excel(path, sheet_name=name) for name in xl.sheet_names}
 
 
 def validate_gsc_sheets(sheets: dict[str, pd.DataFrame]) -> list[str]:
@@ -113,8 +105,8 @@ def line_chart(df: pd.DataFrame, y_cols: list[str], title: str):
 def main() -> None:
     st.title("GSC SEO Performance Dashboard")
     st.caption(
-        "Upload a Google Search Console Performance on Search `.xlsx` export, "
-        "or use a local file in `data/` if you already have one."
+        "Upload a Google Search Console Performance on Search `.xlsx` export to explore "
+        "queries, pages, countries, devices, and trends."
     )
 
     with st.sidebar:
@@ -127,26 +119,20 @@ def main() -> None:
                 "(Queries, Pages, Countries, Devices, Dates, Filters sheets)."
             ),
         )
-        st.caption("Your file stays in this session — nothing is uploaded to a server beyond Streamlit.")
+        st.caption(
+            "No dataset is bundled with the app. Upload your own GSC export to try it. "
+            "The file stays in this browser session."
+        )
 
-        source_name = None
-        sheets: dict[str, pd.DataFrame] | None = None
+        if uploaded is None:
+            st.info("Upload a GSC Performance on Search `.xlsx` to get started.")
+            st.stop()
 
-        if uploaded is not None:
-            source_name = uploaded.name
-            try:
-                sheets = load_workbook_from_bytes(uploaded.getvalue())
-            except Exception as exc:  # noqa: BLE001 - show friendly upload errors
-                st.error(f"Could not read that Excel file: {exc}")
-                st.stop()
-        elif DEFAULT_DATA_PATH.exists():
-            source_name = DEFAULT_DATA_PATH.name
-            sheets = load_workbook_from_path(str(DEFAULT_DATA_PATH))
-            st.success("Using local demo file in `data/`.")
-        else:
-            st.info(
-                "No local dataset found. Upload a GSC Performance on Search `.xlsx` to get started."
-            )
+        source_name = uploaded.name
+        try:
+            sheets = load_workbook_from_bytes(uploaded.getvalue())
+        except Exception as exc:  # noqa: BLE001 - show friendly upload errors
+            st.error(f"Could not read that Excel file: {exc}")
             st.stop()
 
         missing = validate_gsc_sheets(sheets)

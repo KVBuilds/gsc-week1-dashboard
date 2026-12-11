@@ -66,7 +66,7 @@ One important note: GSC doesn’t give you one giant joined table. Each sheet is
 
 A Streamlit app called **GSC SEO Performance Dashboard** with:
 
-1. **Dataset upload** — upload your own GSC Performance on Search `.xlsx`, or auto-load a local file in `data/` if present  
+1. **Dataset upload** — required first step; upload your own GSC Performance on Search `.xlsx` (no dataset is bundled in the repo)  
 2. **Overview** — totals for the selected period, trend charts, top snapshots, and CTR opportunity candidates  
 3. **Queries** — search + top-N chart + full table  
 4. **Pages** — same pattern for landing pages  
@@ -77,7 +77,7 @@ A Streamlit app called **GSC SEO Performance Dashboard** with:
 
 Sidebar controls:
 
-- File uploader for GSC Excel exports  
+- File uploader for GSC Excel exports (app starts blank until you upload)  
 - Date range (for overview / time series)  
 - Top N for ranking charts  
 - Search boxes for queries, pages, and countries  

@@ -4,27 +4,23 @@ Path C vibe-coded Streamlit app for exploring a Google Search Console Performanc
 
 ## Dataset
 
-GSC export files live locally in `data/` and are **not** published to GitHub.
+No GSC export is bundled in the repo (on purpose). The app starts blank — upload your own Performance on Search `.xlsx` in the sidebar.
 
-- Expected local file: `data/antarestech.com-Performance-on-Search-2025-09-14.xlsx`
-- Property used in the demo build: antarestech.com
-- Export window from that file: Jun 1, 2025 – Aug 31, 2025
-- Sheets: Queries, Pages, Countries, Devices, Search appearance, Dates, Filters
-
-See `data/README.md` for where to drop your export before running the app.
+Expected workbook sheets: Queries, Pages, Countries, Devices, Search appearance, Dates, Filters.
 
 ## Run locally
 
 ```bash
 cd gsc-week1-dashboard
-# add your GSC .xlsx into data/ first
 python3 -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
+Then upload a GSC Performance on Search `.xlsx` in the sidebar.
+
 ## What the app includes
 
-- Upload your own GSC Performance on Search `.xlsx` (or use a local file in `data/`)
+- Upload your own GSC Performance on Search `.xlsx` (required — nothing preloaded)
 - Overview metrics and trend charts for the selected date range
 - Queries / Pages / Countries searchable tables and top-N charts
 - Devices and Search Appearance breakdowns
